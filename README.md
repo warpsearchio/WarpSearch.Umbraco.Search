@@ -129,6 +129,9 @@ Umbraco Search's `Document` has no place for highlights, so the package adds ext
   `WarpSearchHighlighter.ToHtml(fragment)`, which HTML-encodes all text and creates the `<mark>` elements itself.
 - Use the plain value from the content (not a fragment) for anything that is not HTML, such as a `title`
   attribute, the search box or analytics.
+- Highlighted results are `Document` records of a derived type, so they do not compare equal to a
+  `new Document(id, objectType)`. Compare documents by `Id`.
+- A search in a segment highlights the default (non-segment) values of the title and snippet fields.
 
 ## Configuration
 

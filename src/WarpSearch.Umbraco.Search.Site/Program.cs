@@ -59,12 +59,13 @@ app.UseUmbraco()
                 query = q,
                 culture,
                 result.Total,
-                // highlights as safe HTML; a raw fragment is never HTML
+                // highlights as safe HTML (a raw fragment is never HTML); a client shows the content name when
+                // titleHtml is null, and no snippet when snippetHtml is null
                 documents = result.Documents.Select(document => new
                 {
                     document.Id,
-                    title = document.Highlight?.Title is { } title ? WarpSearchHighlighter.ToHtml(title).Value : null,
-                    snippet = document.HighlightedSnippet()?.Value
+                    titleHtml = document.Highlight?.Title is { } title ? WarpSearchHighlighter.ToHtml(title).Value : null,
+                    snippetHtml = document.HighlightedSnippet()?.Value
                 }),
                 facets = result.Facets.ToDictionary(
                     facet => facet.FieldName,
