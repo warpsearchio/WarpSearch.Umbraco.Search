@@ -11,6 +11,7 @@ using Umbraco.Cms.Search.Core.Services;
 using Microsoft.Extensions.Options;
 using WarpSearch.Umbraco.Search.Client;
 using WarpSearch.Umbraco.Search.Configuration;
+using WarpSearch.Umbraco.Search.Highlighting;
 using static WarpSearch.Umbraco.Search.WarpSearchConstants;
 
 namespace WarpSearch.Umbraco.Search.Services;
@@ -121,8 +122,21 @@ internal sealed class WarpSearchSearcher : IWarpSearchSearcher
             ? parsed
             : UmbracoObjectTypes.Unknown;
 
-        return new Document(key, objectType);
+        // highlighted hits carry their fragments; a hit with no matching highlighted field has none
+        IReadOnlyDictionary<string, string[]> highlights = WarpSearchClient.Highlights(hit);
+        if (highlights.Count is 0)
+        {
+            return new Document(key, objectType);
+        }
+
+        return new HighlightedDocument(key, objectType, new WarpSearchHighlight(
+            FirstFragment(highlights, _requestBuilder.HighlightTitleField),
+            FirstFragment(highlights, _requestBuilder.HighlightSnippetField),
+            highlights));
     }
+
+    private static string? FirstFragment(IReadOnlyDictionary<string, string[]> highlights, string? field)
+        => field is not null && highlights.TryGetValue(field, out var fragments) ? fragments.FirstOrDefault() : null;
 
     private FacetResult? ExtractFacetResult(Facet facet, JsonObject? aggregations)
     {

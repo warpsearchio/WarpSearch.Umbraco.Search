@@ -5,6 +5,7 @@ using Umbraco.Cms.Search.Core.Models.Searching;
 using Umbraco.Cms.Search.Core.Models.Searching.Faceting;
 using Umbraco.Cms.Search.Core.Services;
 using WarpSearch.Umbraco.Search.DependencyInjection;
+using WarpSearch.Umbraco.Search.Highlighting;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Services;
 using Microsoft.Extensions.Options;
@@ -58,7 +59,13 @@ app.UseUmbraco()
                 query = q,
                 culture,
                 result.Total,
-                documents = result.Documents.Select(document => document.Id),
+                // highlights as safe HTML; a raw fragment is never HTML
+                documents = result.Documents.Select(document => new
+                {
+                    document.Id,
+                    title = document.Highlight?.Title is { } title ? WarpSearchHighlighter.ToHtml(title).Value : null,
+                    snippet = document.HighlightedSnippet()?.Value
+                }),
                 facets = result.Facets.ToDictionary(
                     facet => facet.FieldName,
                     facet => facet.Values.OfType<KeywordFacetValue>().ToDictionary(value => value.Key, value => value.Count))

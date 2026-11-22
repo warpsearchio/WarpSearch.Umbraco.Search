@@ -35,7 +35,9 @@ public abstract class WarpSearchTestBase
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["WarpSearch:ApiKey"] = apiKey,
-                ["WarpSearch:Collection"] = string.IsNullOrWhiteSpace(collection) ? "umbracotest" : collection
+                ["WarpSearch:Collection"] = string.IsNullOrWhiteSpace(collection) ? "umbracotest" : collection,
+                ["WarpSearch:Searcher:Highlight:TitleField"] = "title",
+                ["WarpSearch:Searcher:Highlight:SnippetField"] = "body"
             })
             .Build();
 
