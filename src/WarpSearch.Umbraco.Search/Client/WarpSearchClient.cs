@@ -99,6 +99,21 @@ internal sealed class WarpSearchClient : IWarpSearchClient
         return await response.Content.ReadFromJsonAsync<JsonObject>(cancellationToken) ?? new JsonObject();
     }
 
+    /// <summary>
+    /// Returns the highlight fragments of a search hit (<c>hits.hits[].highlight</c>) by field. A field without a
+    /// match is missing, and so is the whole map when no highlighted field matched. Fragments are raw source text with
+    /// <c>&lt;mark&gt;</c> tags added, not HTML.
+    /// </summary>
+    public static IReadOnlyDictionary<string, string[]> Highlights(JsonNode? hit)
+        => (hit?["highlight"] as JsonObject ?? [])
+            .Select(field => (field.Key, Fragments: (field.Value as JsonArray ?? [])
+                .OfType<JsonValue>()
+                .Where(value => value.GetValueKind() is JsonValueKind.String)
+                .Select(value => value.GetValue<string>())
+                .ToArray()))
+            .Where(field => field.Fragments.Length > 0)
+            .ToDictionary(field => field.Key, field => field.Fragments);
+
     public async Task<JsonObject> WhoAmIAsync(CancellationToken cancellationToken = default)
     {
         using HttpResponseMessage response = await _httpClient.GetAsync("v1/auth/me", cancellationToken);

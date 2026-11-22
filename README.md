@@ -15,6 +15,7 @@ a search cluster or keeping Examine (Lucene) indexes on your web servers.
 - Keyword, integer, decimal and date filters, exact and range
 - Exact and range facets with multi-select counts (each facet ignores its own selection)
 - Sorting by score, text, keyword, number and date, and paging
+- Highlighting: the matched words in the title and a snippet of the body, with a safe HTML renderer
 - Culture and segment variants, and protected content by member and member group
 - The backoffice index overview, health, rebuild and test search work as with any provider
 - All indexes live in one WarpSearch collection, so it runs on the free plan
@@ -95,6 +96,43 @@ SearchResult result = await searcher.SearchAsync(
 See the [Umbraco Search documentation](https://docs.umbraco.com/umbraco-search) for filters, facets, sorting and
 protected content.
 
+### Highlighting
+
+A search with free text marks the matched words in each result: the whole title, and one snippet of about 24 words
+from a body field. Browse searches (filters and facets only) are not highlighted. By default the title is the content
+name (`Umb_Name`) and the snippet comes from a `bodyText` property; set `Searcher:Highlight` to your own fields (see
+[Configuration](#configuration)). Highlighting is part of the same search request.
+
+Umbraco Search's `Document` has no place for highlights, so the package adds extension members to it
+(`using WarpSearch.Umbraco.Search.Highlighting;`):
+
+```cshtml
+@using WarpSearch.Umbraco.Search.Highlighting
+@foreach (Document document in result.Documents)
+{
+    IPublishedContent? content = publishedContentCache.GetById(document.Id);
+    <h3><a href="@content?.Url()">@document.HighlightedTitle(content?.Name)</a></h3>
+    @if (document.HighlightedSnippet() is { } snippet)
+    {
+        <p>@snippet</p>
+    }
+}
+```
+
+- `HighlightedTitle(title)` returns the highlighted title, or the plain title you pass, encoded, when the title did
+  not match. `HighlightedSnippet()` returns `null` when the body did not match: show no snippet then rather than the
+  full text. A snippet may start or end mid-sentence.
+- Both return `HtmlString`, which Razor writes as is. Matches are wrapped in `<mark>` elements; style them with CSS.
+- `document.Highlight` gives the raw fragments (`Title`, `Snippet`, and `Fields` by WarpSearch field name).
+  **Fragments are raw, untrusted text with `<mark>` tags added, not HTML.** Never write one with `@Html.Raw` or
+  into `innerHTML`: content containing `<script>` would run. Render every fragment with
+  `WarpSearchHighlighter.ToHtml(fragment)`, which HTML-encodes all text and creates the `<mark>` elements itself.
+- Use the plain value from the content (not a fragment) for anything that is not HTML, such as a `title`
+  attribute, the search box or analytics.
+- Highlighted results are `Document` records of a derived type, so they do not compare equal to a
+  `new Document(id, objectType)`. Compare documents by `Id`.
+- A search in a segment highlights the default (non-segment) values of the title and snippet fields.
+
 ## Configuration
 
 All settings live under `WarpSearch`:
@@ -110,6 +148,11 @@ All settings live under `WarpSearch`:
 | `Indexer:RebuildIdleFlush` | `00:00:10` | A rebuild that writes nothing for this long is treated as finished. |
 | `Searcher:MaxFacetValues` | `100` | Values returned per exact facet. Keep it within your plan's facet size. |
 | `Searcher:BoostFactorTextR1` to `R3` | `6`, `4`, `2` | Weight of each relevance tier in free-text search. |
+| `Searcher:Highlight:Enabled` | `true` | Highlight free-text searches. |
+| `Searcher:Highlight:TitleField` | `Umb_Name` | The Umbraco field highlighted whole as the title. Empty for none. |
+| `Searcher:Highlight:TitleRelevance` | `TextsR1` | The relevance tier the title text is indexed in (`Texts`, `TextsR1`, `TextsR2` or `TextsR3`). |
+| `Searcher:Highlight:SnippetField` | `bodyText` | The Umbraco field (property alias) a snippet is taken from. Empty for none. |
+| `Searcher:Highlight:SnippetRelevance` | `Texts` | The relevance tier of the snippet text. Text strings, text areas and rich text paragraphs are `Texts`; rich text headings are `TextsR1` to `R3`. |
 
 The package always talks to `https://api.warpsearch.io`.
 
@@ -142,7 +185,7 @@ Custom indexes are registered the same way.
   restart are indexed once that job is done.
 - **Field names.** WarpSearch field names allow letters, digits and single underscores, so other characters in
   Umbraco field names are replaced. `my-field` and `my_field` therefore share a WarpSearch field.
-- **Suggestions and highlighting** are not supported yet. `maxSuggestions` is ignored.
+- **Suggestions** are not supported yet. `maxSuggestions` is ignored.
 
 ## Development
 

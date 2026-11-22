@@ -1,3 +1,7 @@
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Search.Core.Models.Indexing;
@@ -5,6 +9,10 @@ using Umbraco.Cms.Search.Core.Models.Searching;
 using Umbraco.Cms.Search.Core.Models.Searching.Faceting;
 using Umbraco.Cms.Search.Core.Models.Searching.Filtering;
 using Umbraco.Cms.Search.Core.Models.Searching.Sorting;
+using WarpSearch.Umbraco.Search.Client;
+using WarpSearch.Umbraco.Search.Configuration;
+using WarpSearch.Umbraco.Search.Highlighting;
+using WarpSearch.Umbraco.Search.Services;
 
 namespace WarpSearch.Umbraco.Search.Tests;
 
@@ -56,6 +64,17 @@ public class SearcherTests : WarpSearchTestBase
         Assert.That(result.Total, Is.EqualTo(4));
         Assert.That(result.Documents.Select(d => d.Id), Is.EqualTo(new[] { Key(5), Key(6), Key(3), Key(4) }));
         Assert.That(result.Documents.All(d => d.ObjectType is UmbracoObjectTypes.Document), Is.True);
+    }
+
+    [Test]
+    public async Task Query_IsHighlighted()
+    {
+        SearchResult result = await SearchAsync(query: "zebra");
+        Dictionary<int, WarpSearchHighlight?> highlights = result.Documents.ToDictionary(Index, d => d.Highlight);
+
+        Assert.That(highlights[5]!.Title, Does.StartWith("Odd title 5").And.Contain("<mark>zebra</mark>"));
+        Assert.That(highlights[4]!.Snippet, Does.Contain("<mark>zebra</mark>"));
+        Assert.That(highlights[6], Is.Null);
     }
 
     [Test]
@@ -272,4 +291,105 @@ public class SearcherTests : WarpSearchTestBase
                     _ => throw new ArgumentOutOfRangeException(nameof(value))
                 },
                 value => value.Count);
+}
+
+/// <summary>
+/// Highlighting without WarpSearch: the request the searcher sends and how it reads the response.
+/// </summary>
+public class SearcherHighlightTests
+{
+    [Test]
+    public void Request_HighlightsTitleAndSnippetOnlyForFreeText()
+    {
+        SearchRequestBuilder builder = Builder(new SearcherOptions());
+
+        JsonObject search = Build(builder, "run sho");
+        JsonObject browse = Build(builder, null);
+
+        Assert.That(JsonNode.DeepEquals(search["highlight"], JsonNode.Parse(
+            """{"pre_tags":["<mark>"],"post_tags":["</mark>"],"require_field_match":false,"fields":{"f_Umb_Name_r1_un":{"number_of_fragments":0},"f_bodyText_tx_un":{"number_of_fragments":1,"fragment_words":24}}}""")), Is.True);
+        Assert.That(browse.ContainsKey("highlight"), Is.False);
+    }
+
+    [Test]
+    public void Request_UsesTheConfiguredFieldsAndTextAnalysis()
+    {
+        var options = new SearcherOptions { Highlight = { TitleField = "heading", TitleRelevance = TextRelevance.TextsR2, SnippetField = "" } };
+        SearchRequestBuilder builder = Builder(options, TextAnalysis.English);
+
+        JsonObject fields = Build(builder, "shoes")["highlight"]!["fields"]!.AsObject();
+
+        Assert.That(fields.Select(field => field.Key), Is.EqualTo(new[] { "f_heading_r2_t" }));
+    }
+
+    [Test]
+    public void Request_HighlightingCanBeTurnedOff()
+        => Assert.That(Build(Builder(new SearcherOptions { Highlight = { Enabled = false } }), "shoes").ContainsKey("highlight"), Is.False);
+
+    [Test]
+    public async Task Response_FragmentsAreOnTheDocuments()
+    {
+        Guid highlighted = Guid.NewGuid();
+        Guid plain = Guid.NewGuid();
+        var client = new FixedResponseClient($$$"""
+            {"hits": {"total": {"value": 2}, "hits": [
+              {"_id": "idx.{{{highlighted}}}.inv", "_source": {"umb_key_s": "{{{highlighted}}}", "umb_objecttype_s": "Document"},
+               "highlight": {"f_Umb_Name_r1_un": ["<mark>Running</mark> Shoes"], "f_bodyText_tx_un": ["Light <mark>running</mark> shoes", "second"]}},
+              {"_id": "idx.{{{plain}}}.inv", "_source": {"umb_key_s": "{{{plain}}}", "umb_objecttype_s": "Document"}}
+            ]}}
+            """);
+        SearchRequestBuilder builder = Builder(new SearcherOptions());
+        var searcher = new WarpSearchSearcher(client, Options.Create(new WarpSearchOptions()), builder, NullLogger<WarpSearchSearcher>.Instance);
+
+        SearchResult result = await searcher.SearchAsync("idx", query: "running");
+        Document[] documents = result.Documents.ToArray();
+
+        Assert.That(client.Body!.ContainsKey("highlight"), Is.True);
+        Assert.That(documents.Select(d => d.Id), Is.EqualTo(new[] { highlighted, plain }));
+        Assert.That(documents[0].Highlight!.Title, Is.EqualTo("<mark>Running</mark> Shoes"));
+        Assert.That(documents[0].Highlight!.Snippet, Is.EqualTo("Light <mark>running</mark> shoes"));
+        Assert.That(documents[0].HighlightedTitle("Running Shoes").Value, Is.EqualTo("<mark>Running</mark> Shoes"));
+        Assert.That(documents[1].Highlight, Is.Null);
+        Assert.That(documents[1].HighlightedTitle("Socks & <b>more</b>").Value, Is.EqualTo("Socks &amp; &lt;b&gt;more&lt;/b&gt;"));
+        Assert.That(documents[1].HighlightedSnippet(), Is.Null);
+    }
+
+    [Test]
+    public void Render_EncodesEverythingButOurOwnMarks()
+    {
+        var html = WarpSearchHighlighter.ToHtml("<script>alert(1)</script> </mark> <mark>Shoe</mark>s \"<mark></mark>'<mark>open").Value!;
+
+        Assert.That(html, Does.Not.Contain("<script"));
+        Assert.That(Regex.Matches(html, "<[^>]*>").Select(tag => tag.Value).Distinct(), Is.EquivalentTo(new[] { "<mark>", "</mark>" }));
+        Assert.That(html, Is.EqualTo("&lt;script&gt;alert(1)&lt;/script&gt; &lt;/mark&gt; <mark>Shoe</mark>s &quot;&#x27;<mark>open</mark>"));
+    }
+
+    private static SearchRequestBuilder Builder(SearcherOptions options, TextAnalysis textAnalysis = TextAnalysis.Standard)
+        => new(new FieldNames(Options.Create(new WarpSearchOptions { TextAnalysis = textAnalysis })), Options.Create(options));
+
+    private static JsonObject Build(SearchRequestBuilder builder, string? query)
+        => builder.Build("idx", query, [], [], null, null, null, null, 0, 10);
+
+    private sealed class FixedResponseClient(string response) : IWarpSearchClient
+    {
+        public JsonObject? Body { get; private set; }
+
+        public Task<JsonObject> SearchAsync(string collection, JsonObject body, CancellationToken cancellationToken = default)
+        {
+            Body = body;
+            return Task.FromResult(JsonNode.Parse(response)!.AsObject());
+        }
+
+        public Task<CollectionInfo?> GetCollectionAsync(string collection, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task DeleteDocumentsAsync(string collection, IReadOnlyCollection<string> ids, bool commit, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<BulkFailure>> BulkAsync(string collection, IReadOnlyCollection<BulkAction> actions, bool refresh, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task RefreshAsync(string collection, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<long> CountAsync(string collection, JsonObject query, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<JsonObject> WhoAmIAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    }
 }

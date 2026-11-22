@@ -19,11 +19,35 @@ internal sealed class SearchRequestBuilder
     private readonly FieldNames _fieldNames;
     private readonly SearcherOptions _options;
 
+    // the engine sizes a snippet in words; proxies accept 10 to 50
+    private const int SnippetWords = 24;
+
     public SearchRequestBuilder(FieldNames fieldNames, IOptions<SearcherOptions> options)
     {
         _fieldNames = fieldNames;
         _options = options.Value;
+
+        HighlightOptions highlight = _options.Highlight;
+        if (highlight.Enabled)
+        {
+            HighlightTitleField = HighlightField(highlight.TitleField, highlight.TitleRelevance);
+            HighlightSnippetField = HighlightField(highlight.SnippetField, highlight.SnippetRelevance);
+            if (HighlightSnippetField == HighlightTitleField)
+            {
+                HighlightSnippetField = null;
+            }
+        }
     }
+
+    /// <summary>
+    /// The WarpSearch text field highlighted whole as the title, if any.
+    /// </summary>
+    public string? HighlightTitleField { get; }
+
+    /// <summary>
+    /// The WarpSearch text field a snippet is highlighted from, if any.
+    /// </summary>
+    public string? HighlightSnippetField { get; }
 
     public static string FacetName(Facet facet)
         => $"{facet.FieldName}_{facet.GetType().Name}";
@@ -116,8 +140,49 @@ internal sealed class SearchRequestBuilder
             body["aggs"] = aggregations;
         }
 
+        if (string.IsNullOrWhiteSpace(query) is false && (HighlightTitleField ?? HighlightSnippetField) is not null)
+        {
+            body["highlight"] = Highlight();
+        }
+
         return body;
     }
+
+    // fragments come back as raw text with only our <mark> tags added (no encoder), and the renderer escapes them;
+    // the query names only the "all texts" fields, so the highlighted fields need require_field_match false
+    private JsonObject Highlight()
+    {
+        var fields = new JsonObject();
+        if (HighlightTitleField is not null)
+        {
+            fields[HighlightTitleField] = new JsonObject { ["number_of_fragments"] = 0 };
+        }
+
+        if (HighlightSnippetField is not null)
+        {
+            fields[HighlightSnippetField] = new JsonObject { ["number_of_fragments"] = 1, ["fragment_words"] = SnippetWords };
+        }
+
+        return new JsonObject
+        {
+            ["pre_tags"] = new JsonArray("<mark>"),
+            ["post_tags"] = new JsonArray("</mark>"),
+            ["require_field_match"] = false,
+            ["fields"] = fields
+        };
+    }
+
+    // highlights text fields only, never the "all texts" fields, which mix the texts of several fields
+    private string? HighlightField(string? fieldName, TextRelevance relevance)
+        => string.IsNullOrWhiteSpace(fieldName)
+            ? null
+            : _fieldNames.Texts(fieldName, relevance switch
+            {
+                TextRelevance.TextsR1 => FieldKinds.TextsR1,
+                TextRelevance.TextsR2 => FieldKinds.TextsR2,
+                TextRelevance.TextsR3 => FieldKinds.TextsR3,
+                _ => FieldKinds.Texts
+            });
 
     // free text matches all words, the last one as a prefix, in the "all texts" fields weighted by relevance
     private JsonObject FullTextQuery(string query, string? segment)
