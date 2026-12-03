@@ -225,3 +225,13 @@ MIT, see [LICENSE](https://github.com/warpsearchio/WarpSearch.Umbraco.Search/blo
 layout and query translation follow Kenn Jacobsen's
 [Elasticsearch provider for Umbraco Search](https://github.com/kjac/Kjac.SearchProvider.Elasticsearch); see
 [NOTICE](https://github.com/warpsearchio/WarpSearch.Umbraco.Search/blob/main/NOTICE).
+
+## Transport security and post-quantum readiness
+
+Use HTTPS with certificate and hostname verification enabled. Never disable verification to work around an old runtime or a private CA: install the trusted CA instead. API credentials and indexed documents must not cross plaintext connections.
+
+HttpClient delegates TLS to the operating system. On Linux, hybrid ML-KEM availability depends on the distribution’s OpenSSL and .NET integration; Windows and macOS depend on their native TLS providers. A .NET version alone does not establish PQ support.
+
+Hybrid post-quantum TLS combines classical key exchange with ML-KEM. It protects the connection only when both endpoints negotiate a hybrid group (for example, `X25519MLKEM768`); TLS 1.3 or an AES cipher name alone is not evidence of that. Keep the runtime and trust store patched, and verify the negotiated group on the actual production connection. Public endpoints retain compatibility with classical TLS clients during migration, so a successful request alone does not prove PQ protection.
+
+This change does not replace certificate signatures, webhook HMACs or API tokens with post-quantum signatures. Do not add application-level encryption or custom cryptography to the connector.
