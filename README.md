@@ -220,7 +220,7 @@ You need the .NET 11 SDK. The solution has the package, its tests and a demo sit
 |---|---|
 | `src/WarpSearch.Umbraco.Search` | The package. |
 | `tests/WarpSearch.Umbraco.Search.Tests` | Integration tests against a real WarpSearch, plus a few that need nothing. |
-| `src/WarpSearch.Umbraco.Search.Site` | An Umbraco 19 site that seeds a small English and Danish product catalog on first start and serves `/api/search?q=...&culture=en-US`. |
+| `src/WarpSearch.Umbraco.Search.Site` | An Umbraco 19 site that seeds a small English and Danish product catalog on first start and serves a search page with highlighting and facets at `/search?q=...&culture=en-US`, and JSON at `/api/search`. |
 
 ```bash
 dotnet build
