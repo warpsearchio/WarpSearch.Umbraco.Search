@@ -15,7 +15,7 @@
     "ImageUrl": "https://raw.githubusercontent.com/warpsearchio/WarpSearch.Umbraco.Search/main/docs/icon.png",
     "SyncContributorsFromRepository": true
   },
-  "DocumentationUrl": "https://github.com/warpsearchio/WarpSearch.Umbraco.Search#readme",
+  "DocumentationUrl": "https://warpsearch.io/docs/integration-umbraco",
   "IssueTrackerUrl": "https://github.com/warpsearchio/WarpSearch.Umbraco.Search/issues",
   "Tags": [
     "search",
