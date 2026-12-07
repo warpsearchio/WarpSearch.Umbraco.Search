@@ -7,9 +7,19 @@
 [![Build](https://github.com/warpsearchio/WarpSearch.Umbraco.Search/actions/workflows/build.yml/badge.svg)](https://github.com/warpsearchio/WarpSearch.Umbraco.Search/actions/workflows/build.yml)
 
 [WarpSearch](https://warpsearch.io/) is a fast, affordable serverless search service. This package is a provider for
-[Umbraco Search](https://docs.umbraco.com/umbraco-search): it stores your Umbraco content, media and member indexes
-in WarpSearch and answers searches from there, so you get fast full-text search, filters and facets without running
-a search cluster or keeping Examine (Lucene) indexes on your web servers.
+Umbraco Search, which is built into Umbraco 19 with Examine as its default, replaceable provider. The package
+replaces Examine: it stores your Umbraco content, media, member and element indexes in WarpSearch and answers
+searches from there, so you get fast full-text search, filters and facets without running a search cluster or
+keeping Examine (Lucene) index files on your web servers.
+
+### Why replace Examine
+
+- **No index files on web servers.** Examine keeps a Lucene index on every server. With WarpSearch there is nothing
+  to copy, warm up, or rebuild when a server starts, scales out or moves to a new instance.
+- **One index for load-balanced sites.** Every server reads the same collection, so all servers return the same
+  results right after a publish.
+- **Facets and relevance out of the box.** Multi-select facets, relevance tiers and highlighting work through the
+  standard Umbraco Search API, so your search code does not change.
 
 - Full-text search with Umbraco's relevance tiers (`TextsR1` to `TextsR3`), prefix matching as you type
 - Keyword, integer, decimal and date filters, exact and range
@@ -24,7 +34,8 @@ a search cluster or keeping Examine (Lucene) indexes on your web servers.
 
 ## Requirements
 
-- Umbraco 18 with Umbraco Search (`Umbraco.Cms.Search.Core` 18.2 or later)
+- Umbraco 19 (.NET 11). Umbraco Search is part of Umbraco 19, so there is nothing else to install.
+- For Umbraco 18 with Umbraco Search (`Umbraco.Cms.Search.Core` 18.2 or later), use version 18.x of this package.
 - A [WarpSearch](https://warpsearch.io/) account. The free plan is enough to start.
 
 ## Set up WarpSearch
@@ -44,10 +55,9 @@ Use one collection per site and environment. All of a site's search indexes shar
 dotnet add package WarpSearch.Umbraco.Search
 ```
 
-Register Umbraco Search and the provider in `Program.cs`:
+Register the provider in `Program.cs`, after `AddComposers()`, which adds Umbraco Search with Examine:
 
 ```csharp
-using Umbraco.Cms.Search.Core.DependencyInjection;
 using WarpSearch.Umbraco.Search.DependencyInjection;
 
 builder.CreateUmbracoBuilder()
@@ -55,10 +65,16 @@ builder.CreateUmbracoBuilder()
     .AddWebsite()
     .AddDeliveryApi()
     .AddComposers()
-    .AddSearchCore()
     .AddWarpSearchProvider()
     .Build();
 ```
+
+`AddWarpSearchProvider()` moves the five built-in indexes (`Umb_PublishedContent`, `Umb_Content`, `Umb_Media`,
+`Umb_Members` and `Umb_Elements`) from Examine to WarpSearch.
+
+Upgrading from Umbraco 18: remove `AddSearchCore()` and `AddBackOfficeSearch()` (Umbraco 19 adds them), and the
+`Umbraco.Cms.Search.Core` and `Umbraco.Cms.Search.BackOffice` package references. The search types moved to
+`Umbraco.Cms.Core.Search` and the index aliases and field names to `Umbraco.Cms.Core.Constants.Search`.
 
 Add the collection and API key to `appsettings.json`. Keep it out of source control, for example in user secrets or an environment
 variable (`WarpSearch__ApiKey`):
@@ -81,9 +97,16 @@ as editors save and publish it, and is searchable within a second.
 Search with Umbraco Search's `ISearcherResolver`, as with any provider:
 
 ```csharp
-ISearcher searcher = searcherResolver.GetRequiredSearcher(Constants.IndexAliases.PublishedContent);
+using Umbraco.Cms.Core.Search;
+using Umbraco.Cms.Core.Search.Querying;
+using Umbraco.Cms.Core.Search.Querying.Faceting;
+using Umbraco.Cms.Core.Search.Querying.Filtering;
+using Umbraco.Cms.Core.Search.Querying.Sorting;
+using SearchConstants = Umbraco.Cms.Core.Constants.Search;
+
+ISearcher searcher = searcherResolver.GetRequiredSearcher(SearchConstants.IndexAliases.PublishedContent);
 SearchResult result = await searcher.SearchAsync(
-    Constants.IndexAliases.PublishedContent,
+    SearchConstants.IndexAliases.PublishedContent,
     query: "running shoes",
     filters: [new KeywordFilter("brand", ["acme"], false)],
     facets: [new KeywordFacet("brand"), new DecimalRangeFacet("price", [new("cheap", null, 50m), new("premium", 50m, null)])],
@@ -93,7 +116,7 @@ SearchResult result = await searcher.SearchAsync(
     take: 10);
 ```
 
-See the [Umbraco Search documentation](https://docs.umbraco.com/umbraco-search) for filters, facets, sorting and
+See the [Umbraco Search documentation](https://docs.umbraco.com/umbraco-cms/19.latest/develop-with-umbraco/search) for filters, facets, sorting and
 protected content.
 
 ### Highlighting
@@ -158,15 +181,15 @@ The package always talks to `https://api.warpsearch.io`.
 
 ### Using WarpSearch for some indexes only
 
-`AddWarpSearchProvider()` moves all four built-in indexes to WarpSearch. To keep some on Examine, register
-WarpSearch yourself and choose the indexes:
+`AddWarpSearchProvider()` moves all five built-in indexes to WarpSearch. To keep some on Examine, register
+WarpSearch yourself, after `AddComposers()`, and choose the indexes:
 
 ```csharp
 builder.Services.AddWarpSearch(builder.Config);
 builder.AddWarpSearchNotificationHandlers();
 builder.Services.Configure<IndexOptions>(options =>
     options.RegisterWarpSearchContentIndex<IPublishedContentChangeStrategy>(
-        Constants.IndexAliases.PublishedContent,
+        Umbraco.Cms.Core.Constants.Search.IndexAliases.PublishedContent,
         UmbracoObjectTypes.Document));
 ```
 
@@ -181,21 +204,21 @@ Custom indexes are registered the same way.
   counts cultures.
 - **Rebuilds.** A rebuild deletes the index's documents and writes them again, so results are incomplete until it
   finishes. Documents written during a rebuild become searchable when it completes.
-- **After startup** Umbraco runs its own Examine index job first, so changes made in the first minute after a
-  restart are indexed once that job is done.
+- **Startup.** Examine rebuilds indexes that have no local Lucene index two minutes after startup. Indexes in
+  WarpSearch are left out of that job, so restarting or adding a server never rebuilds them.
 - **Field names.** WarpSearch field names allow letters, digits and single underscores, so other characters in
   Umbraco field names are replaced. `my-field` and `my_field` therefore share a WarpSearch field.
 - **Suggestions** are not supported yet. `maxSuggestions` is ignored.
 
 ## Development
 
-You need the .NET 10 SDK. The solution has the package, its tests and a demo site:
+You need the .NET 11 SDK. The solution has the package, its tests and a demo site:
 
 | Project | |
 |---|---|
 | `src/WarpSearch.Umbraco.Search` | The package. |
 | `tests/WarpSearch.Umbraco.Search.Tests` | Integration tests against a real WarpSearch, plus a few that need nothing. |
-| `src/WarpSearch.Umbraco.Search.Site` | An Umbraco 18 site that seeds a small English and Danish product catalog on first start and serves `/api/search?q=...&culture=en-US`. |
+| `src/WarpSearch.Umbraco.Search.Site` | An Umbraco 19 site that seeds a small English and Danish product catalog on first start and serves `/api/search?q=...&culture=en-US`. |
 
 ```bash
 dotnet build
@@ -212,7 +235,8 @@ To run the demo site, copy `src/WarpSearch.Umbraco.Search.Site/appsettings.Local
 `admin@example.com` / `Admin1234567!`. The demo site is for local use only: in Development it serves unauthenticated
 demo endpoints (`/api/demo/edit`, `/api/demo/rebuild`) that answer only on localhost.
 
-To release, push a version tag such as `18.0.1` or `v18.0.1` (`18.1.0-beta.1` for a prerelease). The release
+To release, push a version tag such as `19.0.1` or `v19.0.1` (`19.1.0-beta.1` for a prerelease). `main` is the
+Umbraco 19 line; fixes for Umbraco 18 go on the `release/18` branch and are released from there with an `18.x` tag. The release
 workflow tests the package, publishes it to NuGet with that version and creates a GitHub release; the Umbraco
 Marketplace picks it up from NuGet.
 

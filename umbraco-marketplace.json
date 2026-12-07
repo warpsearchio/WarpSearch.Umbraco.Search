@@ -1,7 +1,7 @@
 {
   "$schema": "https://marketplace.umbraco.com/umbraco-marketplace-schema.json",
   "Title": "WarpSearch for Umbraco Search",
-  "Description": "Use WarpSearch (https://warpsearch.io/) as the search provider for Umbraco Search. WarpSearch is a fast, affordable serverless search service: your content, media and member indexes live in WarpSearch instead of local Examine (Lucene) indexes, so there is no search cluster to run and no index to rebuild on every web server. Supports full-text relevance tiers, filters, multi-select facets, sorting, culture and segment variants, protected content and the backoffice search tools. Load-balanced sites share one index, and the package runs on WarpSearch's free plan.",
+  "Description": "Replace Examine with WarpSearch (https://warpsearch.io/) as the search provider for Umbraco 19's built-in Umbraco Search. WarpSearch is a fast, affordable serverless search service: your content, media, member and element indexes live in WarpSearch instead of Examine (Lucene) index files on your web servers, so there is no search cluster to run and nothing to rebuild when a server starts or scales out. Supports full-text relevance tiers with highlighting, filters, multi-select facets, sorting, culture and segment variants, protected content and the backoffice search tools. Load-balanced sites share one index, and the package runs on WarpSearch's free plan. Version 19.x supports Umbraco 19; version 18.x supports Umbraco 18 with Umbraco Search.",
   "Category": "Search",
   "AlternateCategory": "Headless",
   "LicenseTypes": [
@@ -20,6 +20,7 @@
   "Tags": [
     "search",
     "umbraco search",
+    "examine alternative",
     "full-text search",
     "facets",
     "headless",
