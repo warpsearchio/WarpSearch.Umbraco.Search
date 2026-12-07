@@ -21,7 +21,7 @@ jobs:
 
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 11.0.x
       - run: dotnet build -c Release
 
       # the integration tests need a WarpSearch key; without one (forks, or before the secret is set) only the

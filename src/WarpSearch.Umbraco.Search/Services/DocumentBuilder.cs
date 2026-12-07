@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
 using Umbraco.Cms.Core.Models;
-using Umbraco.Cms.Search.Core.Models.Indexing;
+using Umbraco.Cms.Core.Search.Indexing;
 using static WarpSearch.Umbraco.Search.WarpSearchConstants;
 
 namespace WarpSearch.Umbraco.Search.Services;

@@ -3,12 +3,12 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Sync;
-using Umbraco.Cms.Search.Core.Models.Indexing;
-using Umbraco.Cms.Search.Core.Services;
+using Umbraco.Cms.Core.Search.Indexing;
+using Umbraco.Cms.Core.Search;
 using WarpSearch.Umbraco.Search.Client;
 using WarpSearch.Umbraco.Search.Configuration;
 using static WarpSearch.Umbraco.Search.WarpSearchConstants;
-using CoreConstants = Umbraco.Cms.Search.Core.Constants;
+using CoreConstants = Umbraco.Cms.Core.Constants.Search;
 
 namespace WarpSearch.Umbraco.Search.Services;
 

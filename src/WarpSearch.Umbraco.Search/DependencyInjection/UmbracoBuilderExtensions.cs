@@ -8,24 +8,28 @@ using Polly.Telemetry;
 using Umbraco.Cms.Core.DependencyInjection;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Notifications;
-using Umbraco.Cms.Search.Core.Configuration;
-using Umbraco.Cms.Search.Core.Notifications;
-using Umbraco.Cms.Search.Core.Services;
-using Umbraco.Cms.Search.Core.Services.ContentIndexing;
+using Umbraco.Cms.Core.Search.Configuration;
+using Umbraco.Cms.Core.Search;
+using Umbraco.Cms.Core.Search.Indexing;
+using Umbraco.Cms.Infrastructure.BackgroundJobs;
 using WarpSearch.Umbraco.Search.Client;
 using WarpSearch.Umbraco.Search.Configuration;
 using WarpSearch.Umbraco.Search.Extensions;
 using WarpSearch.Umbraco.Search.NotificationHandlers;
 using WarpSearch.Umbraco.Search.Services;
-using CoreConstants = Umbraco.Cms.Search.Core.Constants;
+using CoreConstants = Umbraco.Cms.Core.Constants.Search;
 
 namespace WarpSearch.Umbraco.Search.DependencyInjection;
 
 public static class UmbracoBuilderExtensions
 {
+    // the Examine provider's startup job, which rebuilds every index whose local Lucene index does not exist yet
+    private const string ExamineIndexRebuildJob = "Umbraco.Cms.Search.Provider.Examine.BackgroundJobs.IndexRebuildJob";
+
     /// <summary>
-    /// Adds the WarpSearch provider and moves the published content, draft content, media and member indexes to
-    /// WarpSearch. Call it after AddSearchCore().
+    /// Adds the WarpSearch provider and moves the built-in published content, draft content, media, member and
+    /// element indexes from Examine to WarpSearch. Call it after AddComposers(), which adds Umbraco Search and the
+    /// Examine provider.
     /// </summary>
     public static IUmbracoBuilder AddWarpSearchProvider(this IUmbracoBuilder builder)
     {
@@ -37,11 +41,34 @@ public static class UmbracoBuilderExtensions
             options.RegisterWarpSearchContentIndex<IDraftContentChangeStrategy>(CoreConstants.IndexAliases.DraftContent, UmbracoObjectTypes.Document);
             options.RegisterWarpSearchContentIndex<IDraftContentChangeStrategy>(CoreConstants.IndexAliases.DraftMedia, UmbracoObjectTypes.Media);
             options.RegisterWarpSearchContentIndex<IDraftContentChangeStrategy>(CoreConstants.IndexAliases.DraftMembers, UmbracoObjectTypes.Member);
+            options.RegisterWarpSearchContentIndex<IDraftContentChangeStrategy>(CoreConstants.IndexAliases.DraftElements, UmbracoObjectTypes.Element);
         });
 
         builder.AddWarpSearchNotificationHandlers();
+        builder.Services.KeepExamineRebuildJobOffWarpSearchIndexes();
 
         return builder;
+    }
+
+    /// <summary>
+    /// The Examine provider rebuilds, two minutes after startup, every index that has no local Lucene index. An index
+    /// in WarpSearch never has one, so every server start would rebuild it; that job only gets the indexes that are
+    /// not in WarpSearch.
+    /// </summary>
+    internal static void KeepExamineRebuildJobOffWarpSearchIndexes(this IServiceCollection services)
+    {
+        ServiceDescriptor[] jobs = services
+            .Where(descriptor => descriptor.ServiceType == typeof(IRecurringBackgroundJob) && descriptor.ImplementationType?.FullName == ExamineIndexRebuildJob)
+            .ToArray();
+        foreach (ServiceDescriptor job in jobs)
+        {
+            Type jobType = job.ImplementationType!;
+            services.Remove(job);
+            services.AddSingleton<IRecurringBackgroundJob>(serviceProvider => (IRecurringBackgroundJob)ActivatorUtilities.CreateInstance(
+                serviceProvider,
+                jobType,
+                Options.Create(serviceProvider.GetRequiredService<IOptions<IndexOptions>>().Value.WithoutWarpSearchIndexes())));
+        }
     }
 }
 

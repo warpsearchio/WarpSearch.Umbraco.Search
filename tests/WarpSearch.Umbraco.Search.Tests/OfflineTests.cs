@@ -1,7 +1,10 @@
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Options;
 using Umbraco.Cms.Core.Models;
-using Umbraco.Cms.Search.Core.Models.Indexing;
+using Umbraco.Cms.Core.Search;
+using Umbraco.Cms.Core.Search.Configuration;
+using Umbraco.Cms.Core.Search.Indexing;
+using WarpSearch.Umbraco.Search.Extensions;
 using WarpSearch.Umbraco.Search.Configuration;
 using WarpSearch.Umbraco.Search.Services;
 
@@ -65,5 +68,20 @@ public class OfflineTests
         Assert.That(english["f_price_dk_ss"]!.AsArray().Single()!.GetValue<string>(), Is.EqualTo("1.5"));
         Assert.That(english["umb_access_ss"]!.AsArray().Single()!.GetValue<string>(), Is.EqualTo(Guid.Empty.ToString("D")));
         Assert.That(documents[1].Document["f_title_r1_un"]!.GetValue<string>(), Is.EqualTo("Hej"));
+    }
+
+    [Test]
+    public void ExamineRebuildJob_GetsOnlyTheIndexesNotInWarpSearch()
+    {
+        var indexOptions = new IndexOptions();
+        indexOptions.RegisterWarpSearchContentIndex<IPublishedContentChangeStrategy>("Umb_PublishedContent", UmbracoObjectTypes.Document);
+        indexOptions.RegisterContentIndex<IIndexer, ISearcher, IDraftContentChangeStrategy>("Custom_Examine", true, UmbracoObjectTypes.Media, UmbracoObjectTypes.Member);
+
+        ContentIndexRegistration[] remaining = indexOptions.WithoutWarpSearchIndexes().GetContentIndexRegistrations();
+
+        Assert.That(remaining, Has.Length.EqualTo(1));
+        Assert.That(remaining[0], Is.EqualTo(indexOptions.GetContentIndexRegistration("Custom_Examine")).Using<ContentIndexRegistration>((a, b) =>
+            a.IndexAlias == b.IndexAlias && a.Indexer == b.Indexer && a.Searcher == b.Searcher && a.ContentChangeStrategy == b.ContentChangeStrategy
+            && a.SameOriginOnly == b.SameOriginOnly && a.ContainedObjectTypes.SequenceEqual(b.ContainedObjectTypes)));
     }
 }

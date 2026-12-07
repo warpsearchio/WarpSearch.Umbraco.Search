@@ -1,5 +1,5 @@
 using Umbraco.Cms.Core.Models;
-using Umbraco.Cms.Search.Core.Models.Searching;
+using Umbraco.Cms.Core.Search.Querying;
 
 namespace WarpSearch.Umbraco.Search.Highlighting;
 

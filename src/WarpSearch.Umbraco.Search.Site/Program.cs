@@ -1,17 +1,14 @@
-using Umbraco.Cms.Search.BackOffice.DependencyInjection;
-using Umbraco.Cms.Search.Core.DependencyInjection;
-using Umbraco.Cms.Search.Core.Extensions;
-using Umbraco.Cms.Search.Core.Models.Searching;
-using Umbraco.Cms.Search.Core.Models.Searching.Faceting;
-using Umbraco.Cms.Search.Core.Services;
+using Umbraco.Cms.Core.Search.Querying;
+using Umbraco.Cms.Core.Search.Querying.Faceting;
+using Umbraco.Cms.Core.Search;
 using WarpSearch.Umbraco.Search.DependencyInjection;
 using WarpSearch.Umbraco.Search.Highlighting;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Services;
 using Microsoft.Extensions.Options;
-using Umbraco.Cms.Search.Core.Configuration;
-using Umbraco.Cms.Search.Core.Services.ContentIndexing;
-using SearchConstants = Umbraco.Cms.Search.Core.Constants;
+using Umbraco.Cms.Core.Search.Configuration;
+using Umbraco.Cms.Core.Search.Indexing;
+using SearchConstants = Umbraco.Cms.Core.Constants.Search;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
@@ -23,9 +20,8 @@ builder.CreateUmbracoBuilder()
     .AddBackOffice()
     .AddWebsite()
     .AddComposers()
-    .AddSearchCore()
+    // after AddComposers(), which adds Umbraco Search with its default Examine provider
     .AddWarpSearchProvider()
-    .AddBackOfficeSearch()
     .Build();
 
 WebApplication app = builder.Build();

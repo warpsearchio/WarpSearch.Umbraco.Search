@@ -1,5 +1,5 @@
 using Umbraco.Cms.Core.Events;
-using Umbraco.Cms.Search.Core.Notifications;
+using Umbraco.Cms.Core.Notifications;
 using WarpSearch.Umbraco.Search.Services;
 
 namespace WarpSearch.Umbraco.Search.NotificationHandlers;
