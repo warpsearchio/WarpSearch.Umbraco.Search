@@ -30,12 +30,28 @@
   "VersionDependencyMode": "SemVer",
   "Screenshots": [
     {
-      "ImageUrl": "https://raw.githubusercontent.com/warpsearchio/WarpSearch.Umbraco.Search/main/docs/screenshots/backoffice-indexes.jpg",
+      "ImageUrl": "https://raw.githubusercontent.com/warpsearchio/WarpSearch.Umbraco.Search/main/docs/screenshots/01-shop-search-highlighting.png",
+      "Caption": "Search results with the matched words highlighted, and category and price facets"
+    },
+    {
+      "ImageUrl": "https://raw.githubusercontent.com/warpsearchio/WarpSearch.Umbraco.Search/main/docs/screenshots/02-shop-search-multiselect-facets.png",
+      "Caption": "Multi-select facets: other categories keep their counts while one is selected"
+    },
+    {
+      "ImageUrl": "https://raw.githubusercontent.com/warpsearchio/WarpSearch.Umbraco.Search/main/docs/screenshots/04-backoffice-search-indexes.png",
       "Caption": "Settings > Search on Umbraco 19: the built-in indexes, including Umb_Elements, served by WarpSearch"
     },
     {
-      "ImageUrl": "https://raw.githubusercontent.com/warpsearchio/WarpSearch.Umbraco.Search/main/docs/screenshots/backoffice-test-search.jpg",
-      "Caption": "Test search on an index, with WarpSearch as its provider"
+      "ImageUrl": "https://raw.githubusercontent.com/warpsearchio/WarpSearch.Umbraco.Search/main/docs/screenshots/07-backoffice-index-test-search.png",
+      "Caption": "An index's details and test search, with WarpSearch as its provider"
+    },
+    {
+      "ImageUrl": "https://raw.githubusercontent.com/warpsearchio/WarpSearch.Umbraco.Search/main/docs/screenshots/03-shop-search-danish-culture.png",
+      "Caption": "Culture variants: the same catalog searched in Danish"
+    },
+    {
+      "ImageUrl": "https://raw.githubusercontent.com/warpsearchio/WarpSearch.Umbraco.Search/main/docs/screenshots/08-backoffice-edit-and-publish.png",
+      "Caption": "Editors save and publish as usual; changes are searchable within seconds"
     }
   ]
 }

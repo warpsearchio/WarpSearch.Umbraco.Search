@@ -23,6 +23,8 @@ keeping Examine (Lucene) index files on your web servers.
 - **Facets and relevance out of the box.** Multi-select facets, relevance tiers and highlighting work through the
   standard Umbraco Search API, so your search code does not change.
 
+### Features
+
 - Full-text search with Umbraco's relevance tiers (`TextsR1` to `TextsR3`), prefix matching as you type
 - Keyword, integer, decimal and date filters, exact and range
 - Exact and range facets with multi-select counts (each facet ignores its own selection)
@@ -94,6 +96,8 @@ Start the site and rebuild the indexes from **Settings > Search** in the backoff
 the collection and logs what to do if it is missing or the key cannot write to it. From then on, content is indexed
 as editors save and publish it, and is searchable within a second.
 
+![Rebuilding an index from Settings > Search](https://raw.githubusercontent.com/warpsearchio/WarpSearch.Umbraco.Search/main/docs/screenshots/06-backoffice-rebuild-running.png)
+
 ## Searching
 
 Search with Umbraco Search's `ISearcherResolver`, as with any provider:
@@ -121,12 +125,16 @@ SearchResult result = await searcher.SearchAsync(
 See the [Umbraco Search documentation](https://docs.umbraco.com/umbraco-cms/19.latest/develop-with-umbraco/search) for filters, facets, sorting and
 protected content.
 
+![A product search with multi-select category facets and price ranges, from the demo site in this repository](https://raw.githubusercontent.com/warpsearchio/WarpSearch.Umbraco.Search/main/docs/screenshots/02-shop-search-multiselect-facets.png)
+
 ### Highlighting
 
 A search with free text marks the matched words in each result: the whole title, and one snippet of about 24 words
 from a body field. Browse searches (filters and facets only) are not highlighted. By default the title is the content
 name (`Umb_Name`) and the snippet comes from a `bodyText` property; set `Searcher:Highlight` to your own fields (see
 [Configuration](#configuration)). Highlighting is part of the same search request.
+
+![Search results with the matched words highlighted in the title and snippet](https://raw.githubusercontent.com/warpsearchio/WarpSearch.Umbraco.Search/main/docs/screenshots/01-shop-search-highlighting.png)
 
 Umbraco Search's `Document` has no place for highlights, so the package adds extension members to it
 (`using WarpSearch.Umbraco.Search.Highlighting;`):
@@ -245,13 +253,6 @@ Marketplace picks it up from NuGet.
 Restore reports vulnerability advisories (NU1902, NU1903) for packages that Umbraco depends on. They are reported as
 warnings and do not fail the build.
 
-## License
-
-MIT, see [LICENSE](https://github.com/warpsearchio/WarpSearch.Umbraco.Search/blob/main/LICENSE). The document
-layout and query translation follow Kenn Jacobsen's
-[Elasticsearch provider for Umbraco Search](https://github.com/kjac/Kjac.SearchProvider.Elasticsearch); see
-[NOTICE](https://github.com/warpsearchio/WarpSearch.Umbraco.Search/blob/main/NOTICE).
-
 ## Transport security and post-quantum readiness
 
 Use HTTPS with certificate and hostname verification enabled. Never disable verification to work around an old runtime or a private CA: install the trusted CA instead. API credentials and indexed documents must not cross plaintext connections.
@@ -261,3 +262,10 @@ HttpClient delegates TLS to the operating system. On Linux, hybrid ML-KEM availa
 Hybrid post-quantum TLS combines classical key exchange with ML-KEM. It protects the connection only when both endpoints negotiate a hybrid group (for example, `X25519MLKEM768`); TLS 1.3 or an AES cipher name alone is not evidence of that. Keep the runtime and trust store patched, and verify the negotiated group on the actual production connection. Public endpoints retain compatibility with classical TLS clients during migration, so a successful request alone does not prove PQ protection.
 
 This change does not replace certificate signatures, webhook HMACs or API tokens with post-quantum signatures. Do not add application-level encryption or custom cryptography to the connector.
+
+## License
+
+MIT, see [LICENSE](https://github.com/warpsearchio/WarpSearch.Umbraco.Search/blob/main/LICENSE). The document
+layout and query translation follow Kenn Jacobsen's
+[Elasticsearch provider for Umbraco Search](https://github.com/kjac/Kjac.SearchProvider.Elasticsearch); see
+[NOTICE](https://github.com/warpsearchio/WarpSearch.Umbraco.Search/blob/main/NOTICE).
