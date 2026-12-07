@@ -12,6 +12,8 @@ replaces Examine: it stores your Umbraco content, media, member and element inde
 searches from there, so you get fast full-text search, filters and facets without running a search cluster or
 keeping Examine (Lucene) index files on your web servers.
 
+![Settings > Search with the built-in indexes in WarpSearch](https://raw.githubusercontent.com/warpsearchio/WarpSearch.Umbraco.Search/main/docs/screenshots/backoffice-indexes.jpg)
+
 ### Why replace Examine
 
 - **No index files on web servers.** Examine keeps a Lucene index on every server. With WarpSearch there is nothing

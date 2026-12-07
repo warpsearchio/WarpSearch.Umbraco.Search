@@ -27,5 +27,15 @@
     "serverless",
     "warpsearch"
   ],
-  "VersionDependencyMode": "SemVer"
+  "VersionDependencyMode": "SemVer",
+  "Screenshots": [
+    {
+      "ImageUrl": "https://raw.githubusercontent.com/warpsearchio/WarpSearch.Umbraco.Search/main/docs/screenshots/backoffice-indexes.jpg",
+      "Caption": "Settings > Search on Umbraco 19: the built-in indexes, including Umb_Elements, served by WarpSearch"
+    },
+    {
+      "ImageUrl": "https://raw.githubusercontent.com/warpsearchio/WarpSearch.Umbraco.Search/main/docs/screenshots/backoffice-test-search.jpg",
+      "Caption": "Test search on an index, with WarpSearch as its provider"
+    }
+  ]
 }
