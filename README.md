@@ -1,4 +1,4 @@
-<img src="https://raw.githubusercontent.com/warpsearchio/WarpSearch.Umbraco.Search/main/docs/logo.png" alt="WarpSearch" width="300">
+![WarpSearch](https://raw.githubusercontent.com/warpsearchio/WarpSearch.Umbraco.Search/main/docs/logo.png)
 
 # WarpSearch for Umbraco Search
 
