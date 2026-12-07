@@ -39,6 +39,9 @@ app.UseUmbraco()
         u.UseBackOfficeEndpoints();
         u.UseWebsiteEndpoints();
 
+        // a product search page with highlighting and facets: /search?q=...&culture=en-US
+        u.EndpointRouteBuilder.MapGet("/search", WarpSearch.Umbraco.Search.Site.SearchPage.RenderAsync);
+
         // a minimal search API over the published content index: /api/search?q=...&culture=en-US
         u.EndpointRouteBuilder.MapGet("/api/search", async (string? q, string? culture, int? skip, ISearcherResolver searcherResolver) =>
         {
