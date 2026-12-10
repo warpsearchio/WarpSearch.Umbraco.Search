@@ -60,7 +60,8 @@ internal sealed class WarpSearchIndexer : IWarpSearchIndexer
         UmbracoObjectTypes objectType,
         IEnumerable<Variation> variations,
         IEnumerable<IndexField> fields,
-        ContentProtection? protection)
+        ContentProtection? protection,
+        CancellationToken cancellationToken = default)
     {
         if (ShouldNotManipulateIndexes())
         {
@@ -87,7 +88,7 @@ internal sealed class WarpSearchIndexer : IWarpSearchIndexer
         await _writer.WriteAsync(indexAlias, actions);
     }
 
-    public async Task DeleteAsync(string indexAlias, IEnumerable<Guid> ids)
+    public async Task DeleteAsync(string indexAlias, IEnumerable<Guid> ids, CancellationToken cancellationToken = default)
     {
         if (ShouldNotManipulateIndexes())
         {
@@ -114,7 +115,7 @@ internal sealed class WarpSearchIndexer : IWarpSearchIndexer
         });
     }
 
-    public async Task ResetAsync(string indexAlias)
+    public async Task ResetAsync(string indexAlias, CancellationToken cancellationToken = default)
     {
         if (ShouldNotManipulateIndexes())
         {
@@ -128,7 +129,7 @@ internal sealed class WarpSearchIndexer : IWarpSearchIndexer
         _writer.BeginRebuild(indexAlias);
     }
 
-    public async Task<IndexMetadata> GetMetadataAsync(string indexAlias)
+    public async Task<IndexMetadata> GetMetadataAsync(string indexAlias, CancellationToken cancellationToken = default)
     {
         try
         {

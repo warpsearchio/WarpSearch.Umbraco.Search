@@ -84,7 +84,7 @@ public abstract class WarpSearchTestBase
     protected virtual Task SetUpDataAsync()
         => Task.CompletedTask;
 
-    protected IWarpSearchIndexer Indexer => GetRequiredService<IWarpSearchIndexer>();
+    internal WarpSearchIndexer Indexer => (WarpSearchIndexer)GetRequiredService<IWarpSearchIndexer>();
 
     protected IWarpSearchSearcher Searcher => GetRequiredService<IWarpSearchSearcher>();
 

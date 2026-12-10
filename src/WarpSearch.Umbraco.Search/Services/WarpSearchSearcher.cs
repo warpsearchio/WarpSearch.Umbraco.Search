@@ -54,7 +54,8 @@ internal sealed class WarpSearchSearcher : IWarpSearchSearcher
         AccessContext? accessContext = null,
         int skip = 0,
         int take = 10,
-        int maxSuggestions = 0)
+        int maxSuggestions = 0,
+        CancellationToken cancellationToken = default)
     {
         // nothing to search for
         if (query is null && filters is null && facets is null && sorters is null)
